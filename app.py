@@ -17,6 +17,7 @@ mongo_uri = os.getenv("MONGO_URI")
 
 client = None
 collection = None
+todo_collection = None
 
 try:
     client = MongoClient(
@@ -28,8 +29,10 @@ try:
 
     db = client["flask_database"]
     collection = db["form_submissions"]
+    todo_collection = db["todo_items"]
 
     print("MongoDB Atlas connected successfully!")
+
 
 except Exception as error:
     print("MongoDB connection failed:", error)
@@ -39,6 +42,7 @@ except Exception as error:
 
     client = None
     collection = None
+    todo_collection = None
 
 
 # TASK 1: JSON API
@@ -152,8 +156,42 @@ def records():
         db_error=None
     )
 
-if __name__ == "__main__":
 
+@app.route("/submittodoitem", methods=["POST"])
+def submittodoitem():
+
+    item_name = request.form.get("itemName", "").strip()
+    item_description = request.form.get("itemDescription", "").strip()
+
+    # Validate submitted information
+    if not item_name or not item_description:
+        return jsonify({
+            "error": "Both Item Name and Item Description are required."
+        }), 400
+
+    # Check MongoDB connection
+    if todo_collection is None:
+        return jsonify({
+            "error": "MongoDB connection is unavailable."
+        }), 503
+
+    try:
+        todo_collection.insert_one({
+            "itemName": item_name,
+            "itemDescription": item_description
+        })
+
+        return jsonify({
+            "message": "To-Do item saved successfully!"
+        }), 201
+
+    except PyMongoError:
+        app.logger.exception("Unable to save To-Do item")
+        return jsonify({
+            "error": "Unable to save To-Do item."
+        }), 500
+
+if __name__ == "__main__":
     app.run(
         debug=True,
         host="127.0.0.1",
