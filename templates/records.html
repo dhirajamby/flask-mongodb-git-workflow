@@ -1,0 +1,265 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Submission Records Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            font-family: Arial, sans-serif;
+            background: #f3f6fb;
+            color: #263445;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            color: #17365d;
+        }
+
+        .subtitle {
+            color: #718096;
+        }
+
+        .button {
+            background: #2563eb;
+            color: white;
+            padding: 11px 18px;
+            border-radius: 7px;
+            text-decoration: none;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #0000000d;
+        }
+
+        .card h3 {
+            margin: 0 0 12px;
+            color: #718096;
+            font-size: 14px;
+        }
+
+        .number {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2563eb;
+        }
+
+        .table-container {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #0000000d;
+            overflow-x: auto;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        input {
+            padding: 10px 13px;
+            border: 1px solid #d5dce5;
+            border-radius: 7px;
+            min-width: 240px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            background: #17365d;
+            color: white;
+            padding: 14px;
+        }
+
+        td {
+            padding: 14px;
+            border-bottom: 1px solid #e8edf3;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #f7f9fc;
+        }
+
+        tbody tr:hover {
+            background: #eaf2ff;
+        }
+
+        .message {
+            max-width: 300px;
+            overflow-wrap: anywhere;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px;
+            color: #718096;
+        }
+
+        .error {
+            color: #b91c1c;
+            background: #fee2e2;
+            padding: 12px;
+            border-radius: 7px;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 15px;
+            }
+
+            input {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <div class="header">
+        <div>
+            <h1>Submission Dashboard</h1>
+            <div class="subtitle">
+                Overview of all records stored in MongoDB Atlas
+            </div>
+        </div>
+
+        <a href="/" class="button">+ New Submission</a>
+    </div>
+
+    {% if db_error %}
+        <div class="error">{{ db_error }}</div>
+    {% endif %}
+
+    <div class="cards">
+        <div class="card">
+            <h3>Total Submissions</h3>
+            <div class="number">{{ records|length }}</div>
+        </div>
+
+        <div class="card">
+            <h3>Latest Submission</h3>
+            <div class="number" style="font-size: 18px;">
+                {% if records %}
+                    {{ records[0].submitted_at.strftime('%d %b %Y') }}
+                {% else %}
+                    --
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Database Status</h3>
+            <div class="number" style="font-size: 20px; color: #16834a;">
+                {% if db_error %}Unavailable{% else %}Connected{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="table-container">
+        <div class="table-header">
+            <h2>All Submitted Records</h2>
+            <input
+                type="text"
+                id="searchInput"
+                placeholder="Search name or email..."
+                onkeyup="searchRecords()"
+            >
+        </div>
+
+        <table id="recordsTable">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Message</th>
+                    <th>Submitted Date</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for record in records %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ record.get('name', '') }}</td>
+                    <td>{{ record.get('email', '') }}</td>
+                    <td class="message">{{ record.get('message', '') }}</td>
+                    <td>
+                        {{ record.submitted_at.strftime('%d %b %Y, %I:%M %p') }}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="empty">
+                        No records found in the database.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+function searchRecords() {
+    const input = document.getElementById("searchInput");
+    const filter = input.value.toLowerCase();
+    const rows = document.querySelectorAll("#recordsTable tbody tr");
+
+    rows.forEach(row => {
+        const name = row.cells[1]?.textContent.toLowerCase() || "";
+        const email = row.cells[2]?.textContent.toLowerCase() || "";
+
+        row.style.display =
+            name.includes(filter) || email.includes(filter) ? "" : "none";
+    });
+}
+</script>
+
+</body>
+</html>

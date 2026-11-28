@@ -1,0 +1,78 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Flask MongoDB Application</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f2f2f2;
+            padding: 40px;
+        }
+
+        .container {
+            background: white;
+            max-width: 450px;
+            margin: auto;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: #007bff;
+            color: white;
+            padding: 12px;
+            border: none;
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .error {
+            color: red;
+            background: #ffe0e0;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>Submit Your Information</h2>
+
+    {% if error %}
+        <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <form action="/submit" method="POST">
+
+        <label>Name</label>
+        <input type="text" name="name"
+               value="{{ name or '' }}" required>
+
+        <label>Email</label>
+        <input type="email" name="email"
+               value="{{ email or '' }}" required>
+
+        <label>Message</label>
+        <textarea name="message" required>{{ message or '' }}</textarea>
+
+        <button type="submit">Submit Data</button>
+
+    </form>
+
+</div>
+
+</body>
+</html>
+
