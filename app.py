@@ -128,6 +128,10 @@ def success():
 
     return render_template("success.html")
 
+@app.route("/todo", methods=["GET"])
+def todo():
+    return render_template("todo.html")
+
 @app.route("/records")
 def records():
     if collection is None:
